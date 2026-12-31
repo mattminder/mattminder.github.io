@@ -5,6 +5,7 @@ var randomIndex;
 var backgroundMap;
 var backgroundMapIsShowing;
 var points;
+var answerIsShowing = false;
 
 // Functions interacting with localStorage
 function getPoints() {
@@ -87,8 +88,8 @@ function correctGuess() {
     increasePoints(3);
 }
 
-function incorrectGuess() {
-    showIncorrectAnswer();
+function incorrectGuess(guessedLayer) {
+    showIncorrectAnswer(guessedLayer);
     increasePoints(-1);
 }
 
@@ -106,6 +107,10 @@ function showGuesses() {
 function createClickHandler(feature, layer) {
 
     return function () {
+        // Ignore clicks until the next city is asked
+        if (answerIsShowing) return;
+        answerIsShowing = true;
+
         increaseNumberOfGuesses();
         wasCorrectGuess = feature.properties.name === randomCity.name
         if (wasCorrectGuess) {
@@ -116,8 +121,8 @@ function createClickHandler(feature, layer) {
         showPoints();
         showGuesses();
 
-        // Ask for next city after 1.5s
-        setTimeout(nextCityQueuer(wasCorrectGuess), 1500);
+        // Leave more time to look at the right answer after a wrong guess
+        setTimeout(nextCityQueuer(wasCorrectGuess), wasCorrectGuess ? 1500 : 4000);
     }
 }
 
@@ -175,8 +180,29 @@ function deleteAll() {
     )
 }
 
-function showIncorrectAnswer() {
+function showIncorrectAnswer(guessedLayer) {
     randomCity.layer.setStyle({fillColor: '#FF0000', fillOpacity: 1, color: '#FF0000'});
+
+    // Any zoom input, such as trackpad momentum, would cancel the move to the answer
+    setZoomInputEnabled(false);
+    // Let a zoom that is already in progress finish first
+    setTimeout(function () { bringIntoFrame(randomCity.layer, guessedLayer) }, 300);
+}
+
+function setZoomInputEnabled(enabled) {
+    [map.scrollWheelZoom, map.doubleClickZoom].forEach(
+        function (handler) { enabled ? handler.enable() : handler.disable() }
+    );
+}
+
+// If the answer is out of frame, show it together with the guess, without zooming in
+function bringIntoFrame(answerLayer, guessedLayer) {
+    if (!map.getBounds().contains(answerLayer.getBounds())) {
+        map.flyToBounds(L.featureGroup([answerLayer, guessedLayer]).getBounds(), {
+            padding: [20, 20],
+            maxZoom: map.getZoom()
+        });
+    }
 }
 
 function showCorrectAnswer() {
@@ -191,6 +217,8 @@ function showCorrectAnswer() {
 function nextCityQueuer(correctGuess) {
 
     return function () {
+        answerIsShowing = false;
+        setZoomInputEnabled(true);
         if (polygonLayers.length === 0) {
             endGame();
         };
