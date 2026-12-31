@@ -11,6 +11,9 @@
 
   /* Accent; also ANSWER_COLOR in running.js */
   --yellow: #F8C537;
+
+  /* Commune borders when all of Switzerland is in view */
+  --thin-border: 0.6px;
   --snow: rgb(236, 238, 239);
 }
 
@@ -46,8 +49,7 @@ button:hover { background: var(--field-dark); }
   opacity: 0; transition: opacity 0.6s;
 }
 #borders.drawn { opacity: 1; }
-/* Thinner than in the game, where the borders are at least 1px wide */
-#borders path { fill: none; stroke: white; stroke-width: 0.6; vector-effect: non-scaling-stroke; }
+#borders path { fill: none; stroke: white; stroke-width: var(--thin-border); vector-effect: non-scaling-stroke; }
 /* On upright screens, fill the height and show only the middle of the country */
 @media (max-aspect-ratio: 1/1) {
   #borders { left: 50%; right: auto; width: 160vh; padding: 24px 0; transform: translateX(-50%); }
@@ -87,19 +89,19 @@ button:hover { background: var(--field-dark); }
 
 .bar {
   display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: 4px 16px;
-  padding: 6px 16px; background: var(--yellow); color: var(--lake);
+  padding: 14px 20px; background: var(--yellow); color: var(--lake);
 }
 .bar button { justify-self: end; background: var(--lake); }
 .bar button:hover { background: var(--lake-light); }
 
 /* The commune to find, in the middle of the bar */
 #question {
-  position: relative; z-index: 1500; pointer-events: none;
-  margin: 0; padding: 4px 18px; border-radius: 10px; background: var(--yellow);
-  text-align: center; line-height: 1.2; white-space: nowrap;
+  margin: 0; text-align: center; line-height: 1.2; white-space: nowrap;
 }
-#question span { display: block; font-size: 0.85rem; }
-#question strong { font-size: 1.75rem; }
+#question span { display: block; font-size: 1.25rem; }
+#question strong { font-size: 2.25rem; }
+.bar .stats dt { font-size: 0.9rem; }
+.bar .stats dd { font-size: 1.5rem; }
 
 /* Switch in the corner of the map */
 .toggle {
@@ -120,10 +122,14 @@ button:hover { background: var(--field-dark); }
 .toggle input:checked::after { transform: translateX(16px); }
 
 /* Too narrow for long names between the numbers and the button: give them their own row */
-@media (max-width: 800px) {
-  .bar { grid-template-columns: 1fr 1fr; }
+@media (max-width: 1000px) {
+  .bar { grid-template-columns: 1fr auto; padding: 12px 16px; }
   #question { grid-column: 1 / -1; grid-row: 1; justify-self: center; }
-  #question strong { font-size: 1.3rem; }
+  #question strong { font-size: 1.5rem; }
+}
+@media (max-width: 420px) {
+  .bar .stats { gap: 16px; }
+  .bar .stats dd { font-size: 1.2rem; }
 }
 
 /* Covers the game until the map is ready */
@@ -145,7 +151,7 @@ button:hover { background: var(--field-dark); }
 
 /* Thinner borders when zoomed out; the red and yellow outlines keep their width.
    The color is BORDER_COLOR in running.js */
-.zoomed-out path[stroke="#FFFFFF"] { stroke-width: 1; }
+.zoomed-out path[stroke="#FFFFFF"] { stroke-width: var(--thin-border); }
 
 /* Names of the communes shown after a wrong guess.
    Two classes, to take precedence over the Leaflet CSS that is loaded later */

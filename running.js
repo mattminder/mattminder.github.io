@@ -108,28 +108,6 @@ function chooseRandomPolygon() {
     document.getElementById("randomCity").innerHTML = randomCity.name;
 }
 
-// Pop up the city to find in the middle of the map, then move it to its place below
-function announceCity() {
-    let question = document.getElementById("question");
-    question.getAnimations().forEach(function (a) { a.cancel() });
-    if (matchMedia("(prefers-reduced-motion: reduce)").matches) return;
-
-    let from = map.getContainer().getBoundingClientRect();
-    let to = question.getBoundingClientRect();
-    let distance = (from.top + from.height / 2) - (to.top + to.height / 2);
-    // As large as fits on the screen
-    let scale = Math.min(2, (window.innerWidth - 24) / to.width);
-    let at = function (size) { return `translateY(${distance}px) scale(${size})` };
-
-    question.animate([
-        { transform: at(scale * 0.6), opacity: 0, easing: "ease-out" },
-        { transform: at(scale * 1.08), opacity: 1, offset: 0.12 },
-        { transform: at(scale), offset: 0.2 },
-        { transform: at(scale), offset: 0.7, easing: "ease-in-out" },
-        { transform: "none" }
-    ], 1600);
-}
-
 function correctGuess() {
     showCorrectAnswer();
     polygonLayers.splice(randomIndex, 1);
@@ -164,7 +142,6 @@ function createClickHandler(feature, layer) {
             endGame();
         } else {
             chooseRandomPolygon();
-            announceCity();
         }
     }
 }
@@ -194,14 +171,13 @@ function drawAll() {
                     onEachFeature: onEachGeoJSON,
                     fillColor: FOUND_COLOR,
                     color: BORDER_COLOR,
-                    weight: 2,
+                    weight: 1.4,
                     fillOpacity: 0,
                 }
             ).addTo(map);
 
-            // Districts and Liechtenstein are too small to play on at the default zoom
-            if (localStorage.getItem("gemeindeguessr.district")
-                || localStorage.getItem("gemeindeguessr.area") === "li") {
+            // Zoom in on the selected canton or district
+            if (localStorage.getItem("gemeindeguessr.area") !== "ch") {
                 map.fitBounds(layer.getBounds(), { animate: false });
             }
         }
@@ -256,7 +232,6 @@ function waitForTiles() {
 function hideLoadingScreen() {
     document.getElementById("loading").remove();
     startTimer();
-    announceCity();
 }
 
 function deleteAll() {
@@ -283,7 +258,7 @@ function highlight(layer, highlightColor) {
         style: { color, weight, fillColor, fillOpacity },
         label: addLabel(layer)
     });
-    layer.setStyle({ color: highlightColor, fillColor: highlightColor, fillOpacity: 0.55 });
+    layer.setStyle({ color: highlightColor, fillColor: highlightColor, weight: 2, fillOpacity: 0.55 });
     // Keep the borders of the neighbours from covering the outline
     layer.bringToFront();
 }
