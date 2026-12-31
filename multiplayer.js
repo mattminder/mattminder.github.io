@@ -180,6 +180,7 @@ function acceptGuest(connection) {
             publish();
         }
         if (message.type === "name" && id) renamePlayer(id, message.name);
+        if (message.type === "ready" && id) setReady(id, message.ready);
         if (message.type === "guess" && id) judgeGuess(id, message.round, message.city);
     });
     connection.on("close", function () {
@@ -206,11 +207,11 @@ function cleanName(name, fallback) {
     return String(name || "").trim().slice(0, MAX_NAME_LENGTH) || fallback;
 }
 
-// Players who come back keep their points
+// Players who come back keep their points, and are back in the game right away
 function addPlayer(id, name) {
     let player = findPlayer(id);
     if (!player) {
-        player = { id: id, points: 0, guessed: false, fallback: "Player " + (roomState.players.length + 1) };
+        player = { id: id, points: 0, guessed: false, ready: false, fallback: "Player " + (roomState.players.length + 1) };
         roomState.players.push(player);
     }
     player.connected = true;
@@ -230,7 +231,22 @@ function removeGuest(id) {
     } else {
         findPlayer(id).connected = false;
     }
-    if (!endRoundIfAllGuessed()) publish();
+    if (!startIfAllReady() && !endRoundIfAllGuessed()) publish();
+}
+
+// The game starts when everyone in the waiting room has clicked on "Play".
+// Who joins a running game takes part from that click on
+function setReady(id, ready) {
+    findPlayer(id).ready = Boolean(ready);
+    if (!startIfAllReady()) publish();
+}
+
+function startIfAllReady() {
+    let everyoneReady = roomState.players.length >= 2
+        && roomState.players.every(function (p) { return p.ready });
+    if (roomState.phase !== "lobby" || !everyoneReady) return false;
+    startRoomGame();
+    return true;
 }
 
 function publish() {
@@ -241,12 +257,9 @@ function publish() {
 }
 
 function startRoomGame() {
-    let seconds = Math.round(Number(element("secondsInput").value));
-    roomState.seconds = Math.min(MAX_SECONDS, Math.max(MIN_SECONDS, seconds || 20));
     roomState.found = [];
     roomState.asked = 0;
     roomState.total = polygonLayers.length;
-    roomState.players = roomState.players.filter(function (p) { return p.connected });
     roomState.players.forEach(function (p) { p.points = 0 });
 
     // Every commune is asked once, in random order
@@ -275,7 +288,7 @@ function nextQuestion() {
 // Everyone has one guess per question. The first right one to arrive gets the point
 function judgeGuess(id, round, city) {
     let player = findPlayer(id);
-    if (roomState.phase !== "question" || round !== roomState.round || player.guessed) return;
+    if (roomState.phase !== "question" || round !== roomState.round || player.guessed || !player.ready) return;
 
     player.guessed = true;
     if (city === roomState.city) {
@@ -288,7 +301,7 @@ function judgeGuess(id, round, city) {
 }
 
 function endRoundIfAllGuessed() {
-    let allGuessed = roomState.players.every(function (p) { return p.guessed || !p.connected });
+    let allGuessed = roomState.players.every(function (p) { return p.guessed || !p.connected || !p.ready });
     if (roomState.phase !== "question" || !allGuessed) return false;
     endRound(null);
     return true;
@@ -313,6 +326,7 @@ function endRoomGame() {
 function backToLobby() {
     roomState.phase = "lobby";
     roomState.players = roomState.players.filter(function (p) { return p.connected });
+    roomState.players.forEach(function (p) { p.ready = false });
     publish();
 }
 
@@ -360,11 +374,16 @@ function showRemainingTime() {
     element("time").textContent = Math.floor(seconds / 60) + ":" + String(seconds % 60).padStart(2, "0");
 }
 
+// In the waiting room, before the game or when joining a running one
+function isWaiting() {
+    return roomState.phase === "lobby" || (roomState.phase !== "end" && !findPlayer(myId).ready);
+}
+
 function renderRoom() {
     if (roomFailed) return;
     renderLobby();
     // The game itself needs the map
-    if (!roomMapReady || roomState.phase === "lobby") return;
+    if (!roomMapReady || isWaiting()) return;
 
     let isNew = !shownState || shownState.round !== roomState.round || shownState.phase !== roomState.phase;
     shownState = { round: roomState.round, phase: roomState.phase };
@@ -408,41 +427,59 @@ function showRoundResult() {
 }
 
 function renderScores(list) {
-    let isLobby = roomState.phase === "lobby";
-    let players = roomState.players.slice();
-    if (!isLobby) players.sort(function (a, b) { return b.points - a.points });
+    let waiting = isWaiting();
+    let players = roomState.players.filter(function (p) { return waiting ? p.connected : p.ready });
+    if (!waiting) players.sort(function (a, b) { return b.points - a.points });
 
     list.replaceChildren(...players.map(function (player) {
         let item = document.createElement("li");
         let name = document.createElement("span");
         name.textContent = player.name + (player.id === myId ? " (you)" : "");
-        item.append(name);
-        if (!isLobby) {
-            let points = document.createElement("strong");
-            points.textContent = player.points;
-            item.append(points);
-        }
+        let status = document.createElement("strong");
+        status.textContent = !waiting ? player.points : player.ready ? "✓ Ready" : "Waiting…";
+        item.append(name, status);
         // Can't guess at the moment
-        item.classList.toggle("out", !player.connected || (player.guessed && roomState.phase === "question"));
+        item.classList.toggle("out", !waiting && (!player.connected || (player.guessed && roomState.phase === "question")));
         return item;
     }));
 }
 
-// The start page of the room and the final ranking
+// The waiting room and the final ranking
 function renderLobby() {
-    let { phase, area, districtName } = roomState;
-    let isLobby = phase === "lobby";
-    element("lobby").hidden = !(isLobby || phase === "end");
-    element("lobbyTitle").textContent = isLobby ? "Play with friends" : "Final ranking";
-    element("lobbyStatus").textContent = !isLobby ? ""
-        : "Region: " + (districtName || (area === "ch" ? "Schweiz" : area.toUpperCase()))
-            + (isHost ? "" : ". Waiting for the host to start…");
-    element("lobbyStatus").hidden = !isLobby;
-    element("invitation").hidden = !isLobby;
+    let { phase, area, districtName, seconds, players } = roomState;
+    let waiting = isWaiting();
+    let ready = findPlayer(myId).ready;
+    let region = districtName || (area === "ch" ? "Schweiz" : area.toUpperCase());
+
+    element("lobby").hidden = !(waiting || phase === "end");
+    element("lobbyTitle").textContent = waiting ? "Waiting room" : "Final ranking";
+    element("lobbyStatus").hidden = !waiting;
+    element("lobbyStatus").textContent = region + ", " + seconds + " seconds per question. "
+        + (phase !== "lobby" ? "The game is already running."
+            : players.length < 2 ? "Send the link or the code to your friends."
+            : "The game starts when everyone has clicked on Play.");
+    element("invitation").hidden = !waiting;
     renderScores(element("lobbyPlayers"));
-    element("hostControls").hidden = !(isHost && isLobby);
-    element("startButton").disabled = !roomMapReady;
+    element("hostControls").hidden = !(isHost && waiting);
+    element("playButton").hidden = !waiting;
+    element("playButton").disabled = !roomMapReady;
+    element("playButton").textContent = !roomMapReady ? "Loading map…"
+        : ready ? "Waiting for the others… (cancel)" : "Play";
     element("againButton").hidden = !(isHost && phase === "end");
+}
+
+function toggleReady() {
+    let ready = !findPlayer(myId).ready;
+    if (isHost) setReady(myId, ready);
+    else hostConnection.send({ type: "ready", ready: ready });
+}
+
+// Host only
+function changeSeconds() {
+    let seconds = Math.round(Number(element("secondsInput").value)) || 20;
+    roomState.seconds = Math.min(MAX_SECONDS, Math.max(MIN_SECONDS, seconds));
+    element("secondsInput").value = roomState.seconds;
+    publish();
 }
 
 function changeName() {

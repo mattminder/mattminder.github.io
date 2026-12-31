@@ -5,7 +5,9 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Gemeinden der Schweiz</title>
-  <link rel="stylesheet" href="style.css">
+  <!-- Increase the ?v= of all files, on all pages, with every change. Browsers keep files for a
+       while, and would otherwise combine old and new ones -->
+  <link rel="stylesheet" href="style.css?v=2">
 </head>
 
 <body class="game">
@@ -56,9 +58,9 @@
         <ol id="lobbyPlayers" class="players"></ol>
         <div id="hostControls" hidden>
           <label for="secondsInput">Seconds per question</label>
-          <input id="secondsInput" type="number" min="3" max="600" value="20">
-          <button id="startButton" onclick="startRoomGame()" disabled>Start</button>
+          <input id="secondsInput" type="number" min="3" max="600" value="20" autocomplete="off" onchange="changeSeconds()">
         </div>
+        <button id="playButton" onclick="toggleReady()" disabled>Play</button>
         <button id="againButton" onclick="backToLobby()" hidden>Play again</button>
       </div>
       <button id="retryButton" onclick="location.reload()" hidden>Try again</button>
@@ -72,8 +74,8 @@
   </script>
   <script src="jquery-3.7.1.min.js"></script> 
   <script src="topojson-client-3.1.0.min.js"></script>
-  <script src="multiplayer.js"></script>
-  <script src="running.js"></script>
+  <script src="multiplayer.js?v=2"></script>
+  <script src="running.js?v=2"></script>
 
 </body>
 
