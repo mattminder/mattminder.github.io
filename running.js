@@ -5,7 +5,9 @@ var randomIndex;
 var backgroundMap;
 var backgroundMapIsShowing;
 var points;
-var answerIsShowing = false;
+var mapIsMoving = false;
+var highlightedLayers = [];
+var lastAnswer;
 
 // Functions interacting with localStorage
 function getPoints() {
@@ -80,7 +82,11 @@ function toggleBackgroundMap() {
 }
 
 function chooseRandomPolygon() {
-    randomIndex = Math.floor(Math.random() * polygonLayers.length);
+    // Don't ask for the city whose location is still being shown
+    do {
+        randomIndex = Math.floor(Math.random() * polygonLayers.length);
+    } while (polygonLayers.length > 1 && polygonLayers[randomIndex] === lastAnswer);
+
     randomCity = polygonLayers[randomIndex];
     document.getElementById("randomCity").innerHTML = randomCity.name;
 }
@@ -110,9 +116,9 @@ function showGuesses() {
 function createClickHandler(feature, layer) {
 
     return function () {
-        // Ignore clicks until the next city is asked
-        if (answerIsShowing) return;
-        answerIsShowing = true;
+        // Ignore clicks while the map moves to the last answer
+        if (mapIsMoving) return;
+        clearHighlights();
 
         increaseNumberOfGuesses();
         wasCorrectGuess = feature.properties.name === randomCity.name
@@ -124,8 +130,11 @@ function createClickHandler(feature, layer) {
         showPoints();
         showGuesses();
 
-        // Leave more time to look at the right answer after a wrong guess
-        setTimeout(nextCityQueuer(wasCorrectGuess), wasCorrectGuess ? 1500 : 4000);
+        if (polygonLayers.length === 0) {
+            endGame();
+        } else {
+            chooseRandomPolygon();
+        }
     }
 }
 
@@ -183,13 +192,45 @@ function deleteAll() {
     )
 }
 
+// Show the right answer in blue and the guess in red, until the next guess
 function showIncorrectAnswer(guessedLayer) {
-    randomCity.layer.setStyle({fillColor: '#FF0000', fillOpacity: 1, color: '#FF0000'});
+    lastAnswer = randomCity;
+    highlight(guessedLayer, '#FF0000');
+    highlight(randomCity.layer, '#0057FF');
+    moveToAnswer(randomCity.layer, guessedLayer);
+}
 
-    // Any zoom input, such as trackpad momentum, would cancel the move to the answer
+function highlight(layer, highlightColor) {
+    let { color, weight, fillColor, fillOpacity } = layer.options;
+    highlightedLayers.push({ layer: layer, style: { color, weight, fillColor, fillOpacity } });
+    layer.setStyle({ color: highlightColor, fillColor: highlightColor, fillOpacity: 0.55 });
+}
+
+function clearHighlights() {
+    highlightedLayers.forEach(function (e) { e.layer.setStyle(e.style) });
+    highlightedLayers = [];
+    lastAnswer = undefined;
+}
+
+function moveToAnswer(answerLayer, guessedLayer) {
+    // Any zoom input, such as trackpad momentum, would cancel the move
+    mapIsMoving = true;
     setZoomInputEnabled(false);
+
+    function finish() {
+        mapIsMoving = false;
+        setZoomInputEnabled(true);
+    }
+
     // Let a zoom that is already in progress finish first
-    setTimeout(function () { bringIntoFrame(randomCity.layer, guessedLayer) }, 300);
+    setTimeout(function () {
+        if (map.getBounds().contains(answerLayer.getBounds())) {
+            finish();
+        } else {
+            map.once("moveend", finish);
+            bringIntoFrame(answerLayer, guessedLayer);
+        }
+    }, 300);
 }
 
 function setZoomInputEnabled(enabled) {
@@ -198,14 +239,12 @@ function setZoomInputEnabled(enabled) {
     );
 }
 
-// If the answer is out of frame, show it together with the guess, without zooming in
+// Show the answer together with the guess, without zooming in
 function bringIntoFrame(answerLayer, guessedLayer) {
-    if (!map.getBounds().contains(answerLayer.getBounds())) {
-        map.flyToBounds(L.featureGroup([answerLayer, guessedLayer]).getBounds(), {
-            padding: [20, 20],
-            maxZoom: map.getZoom()
-        });
-    }
+    map.flyToBounds(L.featureGroup([answerLayer, guessedLayer]).getBounds(), {
+        padding: [20, 20],
+        maxZoom: map.getZoom()
+    });
 }
 
 function showCorrectAnswer() {
@@ -215,21 +254,6 @@ function showCorrectAnswer() {
         weight: 1,
         fillOpacity: .5,
     });
-}
-
-function nextCityQueuer(correctGuess) {
-
-    return function () {
-        answerIsShowing = false;
-        setZoomInputEnabled(true);
-        if (polygonLayers.length === 0) {
-            endGame();
-        };
-        if (!correctGuess) {
-            randomCity.layer.setStyle({fillColor: '#e2e2e2ff', fillOpacity: 0, color: '#e2e2e2ff'});
-        };
-        chooseRandomPolygon();
-    }
 }
 
 function endGame() {
