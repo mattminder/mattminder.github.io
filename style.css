@@ -63,22 +63,31 @@ button:hover { background: var(--field-dark); }
 /* Game: a bar above the map */
 .game { height: 100vh; height: 100dvh; display: flex; flex-direction: column; }
 .bar {
-  display: flex; flex-wrap: wrap; align-items: center; gap: 10px 28px;
+  display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px 28px;
   padding: 10px 16px; border-bottom: 3px solid var(--field);
 }
-.question { margin: 0 auto 0 0; line-height: 1.25; white-space: nowrap; }
-.question span { display: block; font-size: 0.8rem; color: var(--glacier); }
-.question strong { font-size: 1.4rem; }
 .bar .stats dt { color: var(--glacier); }
 .actions { display: flex; gap: 8px; }
 .actions button.secondary { background: var(--forest); }
 .actions button.secondary:hover { background: var(--field-dark); }
 #mapid { flex: 1; min-height: 0; background: var(--lake); }
 
+/* The commune to find, in the middle below the map */
+.question {
+  padding: 6px 16px; border-top: 3px solid var(--field);
+  display: flex; justify-content: center;
+}
+.question p {
+  position: relative; z-index: 1500; pointer-events: none;
+  margin: 0; padding: 4px 18px; border-radius: 10px; background: var(--lake);
+  text-align: center; line-height: 1.2; white-space: nowrap;
+}
+.question span { display: block; font-size: 0.85rem; color: var(--glacier); }
+.question strong { font-size: 1.75rem; }
+
 @media (max-width: 700px) {
-  .question { width: 100%; }
-  .question strong { font-size: 1.2rem; }
-  .bar { gap: 8px 12px; justify-content: space-between; }
+  .question strong { font-size: 1.3rem; }
+  .bar { gap: 8px 12px; }
   .bar .stats { gap: 12px; }
   .actions { gap: 6px; }
   .actions button { padding: 8px 10px; font-size: 0.8rem; }

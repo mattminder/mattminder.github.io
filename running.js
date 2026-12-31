@@ -106,6 +106,28 @@ function chooseRandomPolygon() {
     document.getElementById("randomCity").innerHTML = randomCity.name;
 }
 
+// Pop up the city to find in the middle of the map, then move it to its place below
+function announceCity() {
+    let question = document.getElementById("question");
+    question.getAnimations().forEach(function (a) { a.cancel() });
+    if (matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+
+    let from = map.getContainer().getBoundingClientRect();
+    let to = question.getBoundingClientRect();
+    let distance = (from.top + from.height / 2) - (to.top + to.height / 2);
+    // As large as fits on the screen
+    let scale = Math.min(2, (window.innerWidth - 24) / to.width);
+    let at = function (size) { return `translateY(${distance}px) scale(${size})` };
+
+    question.animate([
+        { transform: at(scale * 0.6), opacity: 0, easing: "ease-out" },
+        { transform: at(scale * 1.08), opacity: 1, offset: 0.12 },
+        { transform: at(scale), offset: 0.2 },
+        { transform: at(scale), offset: 0.7, easing: "ease-in-out" },
+        { transform: "none" }
+    ], 1600);
+}
+
 function correctGuess() {
     showCorrectAnswer();
     polygonLayers.splice(randomIndex, 1);
@@ -149,6 +171,7 @@ function createClickHandler(feature, layer) {
             endGame();
         } else {
             chooseRandomPolygon();
+            announceCity();
         }
     }
 }
@@ -214,6 +237,7 @@ function waitForTiles() {
 
 function hideLoadingScreen() {
     document.getElementById("loading").remove();
+    announceCity();
 }
 
 function deleteAll() {
