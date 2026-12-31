@@ -5,9 +5,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Municipalities of Switzerland</title>
-  <!-- Increase the ?v= of all files, on all pages, with every change. Browsers keep files for a
-       while, and would otherwise combine old and new ones -->
-  <link rel="stylesheet" href="style.css?v=2">
+  <link rel="stylesheet" href="style.css">
 </head>
 
 <body class="borders">
@@ -51,18 +49,12 @@
     <select name="selectDistrict" id="selectDistrict" aria-label="District" hidden></select>
 
     <button onclick="start()">Start</button>
-    <button class="secondary" onclick="createRoom()">Play with friends</button>
-    <form class="join" onsubmit="joinWithCode(event)">
-      <label for="joinCode">Or join a room</label>
-      <input id="joinCode" placeholder="Code" maxlength="5" required autocomplete="off" autocapitalize="characters" spellcheck="false">
-      <button class="secondary">Join</button>
-    </form>
   </main>
 
   <script src="topojson-client-3.1.0.min.js"></script>
-  <script src="districts.js?v=2"></script>
-  <script src="index.js?v=2"></script>
-  <script src="borders.js?v=2"></script>
+  <script src="districts.js"></script>
+  <script src="index.js"></script>
+  <script src="borders.js"></script>
 
 </body>
 
