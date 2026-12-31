@@ -55,11 +55,14 @@ function setUp() {
 }
 
 function addBackgroundMap() {
-    var url = 'https://wms.geo.admin.ch/?';
-    backgroundMap = L.tileLayer.wms(url, {      
-        layers: ['ch.swisstopo.swissimage-product'],
-        opacity: [1],
-        maxZoom: 22
+    var url = 'https://wmts.geo.admin.ch/1.0.0/ch.swisstopo.swissimage-product/default/current/3857/{z}/{x}/{y}.jpeg';
+    backgroundMap = L.tileLayer(url, {
+        // The server has no tiles beyond this zoom level and outside of these bounds
+        maxNativeZoom: 20,
+        maxZoom: 22,
+        bounds: [[45.398181, 5.140242], [48.230651, 11.47757]],
+        // Lets the service worker (sw.js) read and cache the tiles
+        crossOrigin: true
     });
     map.addLayer(backgroundMap);
 }
