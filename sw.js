@@ -2,6 +2,8 @@
 // All other requests go to the network as usual.
 const TILE_CACHE = "gemeindeguessr-tiles-v1";
 const TILE_HOST = "wmts.geo.admin.ch";
+// Closer tiles are too many and too rarely seen again to be worth storing
+const MAX_CACHED_ZOOM = 17;
 const MAX_TILES = 3000; // roughly 80 MB
 const MAX_AGE = 90 * 24 * 60 * 60 * 1000; // 90 days, in ms
 const TRIM_INTERVAL = 100;
@@ -12,10 +14,16 @@ self.addEventListener("install", () => self.skipWaiting());
 
 self.addEventListener("fetch", (event) => {
     const request = event.request;
-    if (request.method === "GET" && new URL(request.url).hostname === TILE_HOST) {
+    if (request.method === "GET" && isCacheableTile(new URL(request.url))) {
         event.respondWith(getTile(event));
     }
 });
+
+// Tile addresses end in /{zoom}/{x}/{y}.jpeg
+function isCacheableTile(url) {
+    const match = url.pathname.match(/\/(\d+)\/\d+\/\d+\.jpeg$/);
+    return url.hostname === TILE_HOST && match !== null && Number(match[1]) <= MAX_CACHED_ZOOM;
+}
 
 async function getTile(event) {
     // The game must keep working when storage is unavailable
