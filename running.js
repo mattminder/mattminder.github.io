@@ -40,7 +40,8 @@ function selectMunicipalities(topology) {
 
     let geometries = topology.objects.municipalities.geometries.filter(
         function ({ properties }) {
-            return (area === "ch" || properties.canton === area)
+            // Liechtenstein is stored like a canton, but isn't part of Switzerland
+            return (area === "ch" ? properties.canton !== "li" : properties.canton === area)
                 && (!district || properties.district === district);
         }
     );
@@ -175,8 +176,9 @@ function drawAll() {
                 }
             ).addTo(map);
 
-            // Districts are too small to play on at the default zoom
-            if (localStorage.getItem("gemeindeguessr.district")) {
+            // Districts and Liechtenstein are too small to play on at the default zoom
+            if (localStorage.getItem("gemeindeguessr.district")
+                || localStorage.getItem("gemeindeguessr.area") === "li") {
                 map.fitBounds(layer.getBounds(), { animate: false });
             }
         }
