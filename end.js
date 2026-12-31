@@ -12,7 +12,10 @@ function fillFromStorage(id, storageKey, transformation) {
 function fill() {
     fillFromStorage("finalPoints", "points");
     fillFromStorage("finalGuesses", "guesses");
-    fillFromStorage("areaName", "area", function (area) { return area.toUpperCase() });
+    fillFromStorage("areaName", "area", function (area) {
+        let districtName = localStorage.getItem("gemeindeguessr.districtName");
+        return area.toUpperCase() + (districtName ? " – " + districtName : "");
+    });
     fillFromStorage("bestGuesses", "minimumTurnsRequired");
 }
 

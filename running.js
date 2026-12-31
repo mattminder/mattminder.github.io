@@ -30,9 +30,18 @@ function increaseNumberOfGuesses() {
 }
 
 
-function getFileName() {
-    let selectedArea = localStorage.getItem("gemeindeguessr.area");
-    return "polygons/polygons_" + selectedArea + ".geojson";
+// Convert only the municipalities of the selected canton or district to GeoJSON
+function selectMunicipalities(topology) {
+    let area = localStorage.getItem("gemeindeguessr.area");
+    let district = Number(localStorage.getItem("gemeindeguessr.district"));
+
+    let geometries = topology.objects.municipalities.geometries.filter(
+        function ({ properties }) {
+            return (area === "ch" || properties.canton === area)
+                && (!district || properties.district === district);
+        }
+    );
+    return topojson.feature(topology, { type: "GeometryCollection", geometries: geometries });
 }
 
 function setUp() {
@@ -128,10 +137,10 @@ function drawAll() {
         layer.on("click", createClickHandler(feature, layer))
     }
 
-    return $.getJSON(getFileName(),
-        function(hoodData) {
-            L.geoJson( 
-                hoodData, 
+    return $.getJSON("polygons/polygons_ch.json",
+        function(topology) {
+            let layer = L.geoJson( 
+                selectMunicipalities(topology), 
                 {
                     onEachFeature: onEachGeoJSON,
                     fillColor: '#e2e2e2ff',
@@ -140,6 +149,11 @@ function drawAll() {
                     fillOpacity: 0,
                 }
             ).addTo(map);
+
+            // Districts are too small to play on at the default zoom
+            if (localStorage.getItem("gemeindeguessr.district")) {
+                map.fitBounds(layer.getBounds(), { animate: false });
+            }
         }
     )
 }
