@@ -27,9 +27,6 @@ document.getElementById("selectArea").addEventListener("change", updateDistricts
 // The browser may restore an earlier canton selection when navigating back
 window.addEventListener("pageshow", updateDistricts);
 
-// Download the polygons into the browser cache while the player is choosing
-fetch("polygons/polygons_ch.json").catch(() => {});
-
 // Cache the map tiles locally, see sw.js
 if ("serviceWorker" in navigator) {
     navigator.serviceWorker.register("sw.js").catch(() => {});

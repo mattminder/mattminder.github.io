@@ -35,11 +35,23 @@ button {
 button:hover { background: var(--field-dark); }
 :focus-visible { outline: 3px solid var(--rock); outline-offset: 2px; }
 
-/* Start and end page: a card in front of a landscape */
-.landscape {
+/* Start and end page: a card in front of the commune borders */
+.borders {
   min-height: 100vh; min-height: 100dvh; padding: 24px 16px;
   display: flex; align-items: center; justify-content: center;
-  background: var(--glacier) url("landscape.svg") center bottom / cover no-repeat;
+}
+
+#borders {
+  position: fixed; inset: 0; z-index: -1; width: 100%; height: 100%; padding: 24px;
+  opacity: 0; transition: opacity 0.6s;
+}
+#borders.drawn { opacity: 1; }
+/* Thinner than in the game, where the borders are at least 1px wide */
+#borders path { fill: none; stroke: white; stroke-width: 0.6; vector-effect: non-scaling-stroke; }
+/* On upright screens, fill the height and show only the middle of the country */
+@media (max-aspect-ratio: 1/1) {
+  #borders { left: 50%; right: auto; width: 160vh; padding: 24px 0; transform: translateX(-50%); }
+  .borders { overflow-x: clip; }
 }
 .card {
   width: 100%; max-width: 400px; padding: 28px;

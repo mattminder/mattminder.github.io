@@ -8,7 +8,10 @@
   <link rel="stylesheet" href="style.css">
 </head>
 
-<body class="landscape">
+<body class="borders">
+  <!-- The borders of all communes, drawn in borders.js -->
+  <svg id="borders" aria-hidden="true"><path/></svg>
+
   <main class="card">
     <h1>Congratulations!</h1>
     <p>You have ended the game in the area <strong id="areaName"></strong>.</p>
@@ -20,7 +23,9 @@
     <button onclick="goBack()">Back to Start</button>
   </main>
 
+  <script src="topojson-client-3.1.0.min.js"></script>
   <script src="end.js"></script>
+  <script src="borders.js"></script>
 
 </body>
 
