@@ -1,0 +1,111 @@
+/* Colors of the satellite tiles */
+:root {
+  --field: rgb(79, 100, 65);
+  --forest: rgb(90, 92, 72);
+  --lake: rgb(31, 48, 58);
+  --glacier: rgb(191, 194, 197);
+  --rock: rgb(123, 127, 131);
+
+  /* Lighter and darker shades of the above */
+  --field-dark: rgb(63, 81, 52);
+  --snow: rgb(236, 238, 239);
+}
+
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+
+body {
+  margin: 0;
+  background: var(--lake);
+  color: var(--snow);
+  font: 16px/1.5 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+}
+
+h1 { margin: 0 0 4px; font-size: 1.75rem; line-height: 1.2; letter-spacing: -0.01em; }
+
+button, select { font: inherit; border-radius: 8px; min-height: 44px; }
+
+button {
+  padding: 8px 18px; border: none; cursor: pointer;
+  background: var(--field); color: white; font-weight: 600;
+}
+button:hover { background: var(--field-dark); }
+:focus-visible { outline: 3px solid var(--rock); outline-offset: 2px; }
+
+/* Start and end page: a card in front of a landscape */
+.landscape {
+  min-height: 100vh; min-height: 100dvh; padding: 24px 16px;
+  display: flex; align-items: center; justify-content: center;
+  background: var(--glacier) url("landscape.svg") center bottom / cover no-repeat;
+}
+.card {
+  width: 100%; max-width: 400px; padding: 28px;
+  background: var(--snow); color: var(--lake);
+  border-radius: 14px; box-shadow: 0 12px 40px rgba(31, 48, 58, 0.45);
+}
+.card p { margin: 0 0 18px; }
+.card label { display: block; margin-bottom: 6px; font-weight: 600; }
+.card select {
+  width: 100%; margin-bottom: 12px; padding: 8px 36px 8px 12px;
+  border: 1px solid var(--rock); color: var(--lake); appearance: none;
+  background: white url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' fill='none' stroke='%231f303a' stroke-width='2'%3E%3Cpath d='M1 1l5 5 5-5'/%3E%3C/svg%3E") right 14px center no-repeat;
+}
+.card button { width: 100%; margin-top: 6px; }
+
+/* Numbers with a caption */
+.stats { display: flex; gap: 24px; margin: 0; }
+.stats div { display: flex; flex-direction: column-reverse; }
+.stats dt { font-size: 0.8rem; }
+.stats dd { margin: 0; font-size: 1.25rem; font-weight: 700; line-height: 1.2; font-variant-numeric: tabular-nums; }
+.card .stats { justify-content: space-between; margin-bottom: 20px; }
+.card .stats dd { font-size: 1.75rem; }
+
+/* Game: a bar above the map */
+.game { height: 100vh; height: 100dvh; display: flex; flex-direction: column; }
+.bar {
+  display: flex; flex-wrap: wrap; align-items: center; gap: 10px 28px;
+  padding: 10px 16px; border-bottom: 3px solid var(--field);
+}
+.question { margin: 0 auto 0 0; line-height: 1.25; white-space: nowrap; }
+.question span { display: block; font-size: 0.8rem; color: var(--glacier); }
+.question strong { font-size: 1.4rem; }
+.bar .stats dt { color: var(--glacier); }
+.actions { display: flex; gap: 8px; }
+.actions button.secondary { background: var(--forest); }
+.actions button.secondary:hover { background: var(--field-dark); }
+#mapid { flex: 1; min-height: 0; background: var(--lake); }
+
+@media (max-width: 700px) {
+  .question { width: 100%; }
+  .question strong { font-size: 1.2rem; }
+  .bar { gap: 8px 12px; justify-content: space-between; }
+  .bar .stats { gap: 12px; }
+  .actions { gap: 6px; }
+  .actions button { padding: 8px 10px; font-size: 0.8rem; }
+}
+
+/* Covers the game until the map is ready */
+#loading {
+  position: fixed; inset: 0; z-index: 2000; background: var(--lake);
+  display: flex; flex-direction: column; align-items: center; justify-content: center;
+  padding: 16px; text-align: center;
+}
+#loading::before {
+  content: ""; width: 40px; height: 40px; border-radius: 50%;
+  border: 4px solid var(--forest); border-top-color: var(--glacier);
+  animation: spin 1s linear infinite;
+}
+#loading.failed::before { display: none; }
+@keyframes spin { to { transform: rotate(360deg); } }
+
+/* Thinner borders when zoomed out; the red and blue outlines keep their width.
+   The color is BORDER_COLOR in running.js */
+.zoomed-out path[stroke="#BFC2C5"] { stroke-width: 1; }
+
+/* Names of the communes shown after a wrong guess.
+   Two classes, to take precedence over the Leaflet CSS that is loaded later */
+.leaflet-tooltip.city-label {
+  background: none; border: none; box-shadow: none; padding: 0;
+  color: white; font-size: 14px; font-weight: bold;
+  text-shadow: 0 0 3px black, 0 0 3px black, 0 0 5px black;
+}
