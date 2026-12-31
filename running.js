@@ -50,6 +50,7 @@ function selectMunicipalities(topology) {
 function setUp() {
     // Create map and attach id to element with id "mapid"
     map = L.map('mapid').setView([46.6, 8.5], 8);
+    map.on("zoomend", separateLabels);
     showPoints();
 
     // add openstreetmap-tiles in the background
@@ -197,17 +198,59 @@ function showIncorrectAnswer(guessedLayer) {
     lastAnswer = randomCity;
     highlight(guessedLayer, '#FF0000');
     highlight(randomCity.layer, '#0057FF');
+    separateLabels();
     moveToAnswer(randomCity.layer, guessedLayer);
 }
 
 function highlight(layer, highlightColor) {
     let { color, weight, fillColor, fillOpacity } = layer.options;
-    highlightedLayers.push({ layer: layer, style: { color, weight, fillColor, fillOpacity } });
+    highlightedLayers.push({
+        layer: layer,
+        style: { color, weight, fillColor, fillOpacity },
+        label: addLabel(layer)
+    });
     layer.setStyle({ color: highlightColor, fillColor: highlightColor, fillOpacity: 0.55 });
 }
 
+// Write the name in the middle of the commune, or of its largest part
+function addLabel(layer) {
+    let { type } = layer.feature.geometry;
+    let parts = type === "MultiPolygon" ? layer.getLatLngs() : [layer.getLatLngs()];
+    let size = function (part) {
+        let bounds = L.latLngBounds(part[0]);
+        return (bounds.getEast() - bounds.getWest()) * (bounds.getNorth() - bounds.getSouth());
+    };
+    let largest = parts.reduce(function (a, b) { return size(b) > size(a) ? b : a });
+
+    return L.tooltip({ permanent: true, direction: "center", className: "city-label" })
+        .setLatLng(L.PolyUtil.polygonCenter(largest[0], map.options.crs))
+        .setContent(layer.feature.properties.name)
+        .addTo(map);
+}
+
+// Move the two names apart vertically if they would overlap
+function separateLabels() {
+    let labels = highlightedLayers.map(function (e) { return e.label });
+    if (labels.length < 2) return;
+
+    let centers = labels.map(function (l) { return map.latLngToLayerPoint(l.getLatLng()) });
+    let [a, b] = labels.map(function (l) { return l.getElement() });
+    let distance = centers[1].subtract(centers[0]);
+    let missing = (a.offsetHeight + b.offsetHeight) / 2 - Math.abs(distance.y);
+    let overlapping = missing > 0 && Math.abs(distance.x) < (a.offsetWidth + b.offsetWidth) / 2;
+
+    let shift = overlapping ? missing / 2 : 0;
+    let direction = distance.y < 0 ? 1 : -1;
+    labels[0].options.offset = L.point(0, direction * shift);
+    labels[1].options.offset = L.point(0, -direction * shift);
+    labels.forEach(function (l) { l.update() });
+}
+
 function clearHighlights() {
-    highlightedLayers.forEach(function (e) { e.layer.setStyle(e.style) });
+    highlightedLayers.forEach(function (e) {
+        e.layer.setStyle(e.style);
+        e.label.remove();
+    });
     highlightedLayers = [];
     lastAnswer = undefined;
 }
