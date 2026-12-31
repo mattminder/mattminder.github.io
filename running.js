@@ -4,6 +4,9 @@ const FOUND_COLOR = "#BFC2C5";
 const GUESS_COLOR = "#DA2C38";
 const ANSWER_COLOR = "#F8C537"; // also in style.css
 
+const DEFAULT_STYLE = { color: BORDER_COLOR, weight: 1.4, fillColor: FOUND_COLOR, fillOpacity: 0 };
+const FOUND_STYLE = { color: BORDER_COLOR, weight: 1, fillColor: FOUND_COLOR, fillOpacity: 0.5 };
+
 var map;
 var polygonLayers;
 var randomCity;
@@ -129,6 +132,7 @@ function createClickHandler(feature, layer) {
     return function () {
         // Ignore clicks while the map moves to the last answer
         if (mapIsMoving) return;
+        if (inRoom) return guessInRoom(layer);
         clearHighlights();
 
         wasCorrectGuess = feature.properties.name === randomCity.name
@@ -169,10 +173,7 @@ function drawAll() {
                 selectMunicipalities(topology), 
                 {
                     onEachFeature: onEachGeoJSON,
-                    fillColor: FOUND_COLOR,
-                    color: BORDER_COLOR,
-                    weight: 1.4,
-                    fillOpacity: 0,
+                    style: DEFAULT_STYLE
                 }
             ).addTo(map);
 
@@ -212,10 +213,14 @@ function setTotal() {
     showFound();
 }
 
+function prepareGame() {
+    chooseRandomPolygon();
+    setTotal();
+}
+
 function completeLoad() {
     drawAll()
-        .then(chooseRandomPolygon)
-        .then(setTotal)
+        .then(inRoom ? setRoomMapReady : prepareGame)
         .then(waitForTiles)
         .then(hideLoadingScreen, showLoadingError);
 }
@@ -231,7 +236,7 @@ function waitForTiles() {
 
 function hideLoadingScreen() {
     document.getElementById("loading").remove();
-    startTimer();
+    if (!inRoom) startTimer();
 }
 
 function deleteAll() {
@@ -342,16 +347,14 @@ function bringIntoFrame(answerLayer, guessedLayer) {
 }
 
 function showCorrectAnswer() {
-    randomCity.layer.setStyle({
-        fillColor: FOUND_COLOR,
-        color: BORDER_COLOR,
-        weight: 1,
-        fillOpacity: .5,
-    });
+    randomCity.layer.setStyle(FOUND_STYLE);
 }
 
 // The mistakes are only shown on the end page
 function endGame() {
+    // The host ends the game for everyone, the others only leave it. See multiplayer.js
+    if (inRoom) return isHost ? endRoomGame() : leaveRoom();
+
     localStorage.setItem("gemeindeguessr.time", getTime());
     localStorage.setItem("gemeindeguessr.found", found);
     localStorage.setItem("gemeindeguessr.total", total);
@@ -360,5 +363,5 @@ function endGame() {
 }
 
 setUp()
-completeLoad()
+inRoom ? enterRoom() : completeLoad()
 

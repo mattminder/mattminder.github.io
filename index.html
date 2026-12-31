@@ -49,6 +49,12 @@
     <select name="selectDistrict" id="selectDistrict" aria-label="District" hidden></select>
 
     <button onclick="start()">Start</button>
+    <button class="secondary" onclick="createRoom()">Play with friends</button>
+    <form class="join" onsubmit="joinWithCode(event)">
+      <label for="joinCode">Or join a room</label>
+      <input id="joinCode" placeholder="Code" maxlength="5" required autocomplete="off" autocapitalize="characters" spellcheck="false">
+      <button class="secondary">Join</button>
+    </form>
   </main>
 
   <script src="topojson-client-3.1.0.min.js"></script>

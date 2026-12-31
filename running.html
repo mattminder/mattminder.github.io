@@ -24,6 +24,8 @@
   <div class="map-area">
     <!-- Element where the map will be attached -->
     <div id="mapid"></div>
+    <!-- Multiplayer only -->
+    <ol id="scores" class="players"></ol>
     <label class="toggle">
       <input type="checkbox" role="switch" checked autocomplete="off" onchange="toggleBackgroundMap()"> Map
     </label>
@@ -32,12 +34,37 @@
   <footer class="bar">
     <dl class="stats">
       <div><dt>Time</dt><dd id="time">0:00</dd></div>
-      <div><dt>Found</dt><dd id="found"></dd></div>
+      <div><dt id="foundCaption">Found</dt><dd id="found"></dd></div>
     </dl>
     <!-- The commune to find -->
-    <p id="question" aria-live="polite"><span>Where is</span> <strong><a id="randomCity"></a>?</strong></p>
-    <button onclick="endGame()">End Game</button>
+    <p id="question" aria-live="polite"><span id="questionCaption">Where is</span> <strong><a id="randomCity"></a><span id="questionMark">?</span></strong></p>
+    <button id="endButton" onclick="endGame()">End Game</button>
   </footer>
+
+  <!-- Multiplayer: the room before the game starts, and the ranking at the end -->
+  <div id="lobby" hidden>
+    <main class="card">
+      <h1 id="lobbyTitle">Play with friends</h1>
+      <p id="lobbyStatus" role="status">Connecting…</p>
+      <div id="lobbyDetails">
+        <div id="invitation">
+          <p class="code"><strong id="roomCode"></strong>
+            <button id="copyButton" class="secondary" onclick="copyRoomLink()">Copy link</button></p>
+          <label for="playerName">Your name</label>
+          <input id="playerName" maxlength="20" autocomplete="nickname" onchange="changeName()">
+        </div>
+        <ol id="lobbyPlayers" class="players"></ol>
+        <div id="hostControls" hidden>
+          <label for="secondsInput">Seconds per question</label>
+          <input id="secondsInput" type="number" min="3" max="600" value="20">
+          <button id="startButton" onclick="startRoomGame()" disabled>Start</button>
+        </div>
+        <button id="againButton" onclick="backToLobby()" hidden>Play again</button>
+      </div>
+      <button id="retryButton" onclick="location.reload()" hidden>Try again</button>
+      <button class="secondary" onclick="leaveRoom()">Back to Start</button>
+    </main>
+  </div>
 
   <!-- Include Leaflet and JQuery -->
   <script src="https://cdn.jsdelivr.net/npm/leaflet@1.9.3/dist/leaflet.js" onerror="showLoadingError()"
@@ -45,6 +72,7 @@
   </script>
   <script src="jquery-3.7.1.min.js"></script> 
   <script src="topojson-client-3.1.0.min.js"></script>
+  <script src="multiplayer.js"></script>
   <script src="running.js"></script>
 
 </body>
