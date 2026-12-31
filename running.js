@@ -1,7 +1,8 @@
 // Colors on the map, chosen to go with the satellite tiles (see style.css)
-const BORDER_COLOR = "#BFC2C5"; // also used in style.css
-const GUESS_COLOR = "#E5452F";
-const ANSWER_COLOR = "#1F7DFF";
+const BORDER_COLOR = "#FFFFFF"; // also used in style.css
+const FOUND_COLOR = "#BFC2C5";
+const GUESS_COLOR = "#DA2C38";
+const ANSWER_COLOR = "#F8C537";
 
 var map;
 var polygonLayers;
@@ -198,7 +199,7 @@ function drawAll() {
                 selectMunicipalities(topology), 
                 {
                     onEachFeature: onEachGeoJSON,
-                    fillColor: BORDER_COLOR,
+                    fillColor: FOUND_COLOR,
                     color: BORDER_COLOR,
                     weight: 2,
                     fillOpacity: 0,
@@ -248,7 +249,7 @@ function deleteAll() {
     )
 }
 
-// Show the right answer in blue and the guess in red, until the next guess
+// Show the right answer in yellow and the guess in red, until the next guess
 function showIncorrectAnswer(guessedLayer) {
     lastAnswer = randomCity;
     highlight(guessedLayer, GUESS_COLOR);
@@ -349,7 +350,7 @@ function bringIntoFrame(answerLayer, guessedLayer) {
 
 function showCorrectAnswer() {
     randomCity.layer.setStyle({
-        fillColor: BORDER_COLOR,
+        fillColor: FOUND_COLOR,
         color: BORDER_COLOR,
         weight: 1,
         fillOpacity: .5,

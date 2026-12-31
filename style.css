@@ -1,13 +1,13 @@
 /* Colors of the satellite tiles */
 :root {
   --field: rgb(79, 100, 65);
-  --forest: rgb(90, 92, 72);
   --lake: rgb(31, 48, 58);
   --glacier: rgb(191, 194, 197);
   --rock: rgb(123, 127, 131);
 
   /* Lighter and darker shades of the above */
   --field-dark: rgb(63, 81, 52);
+  --lake-light: rgb(58, 80, 93);
   --snow: rgb(236, 238, 239);
 }
 
@@ -68,7 +68,7 @@ button:hover { background: var(--field-dark); }
 }
 .bar .stats dt { color: var(--glacier); }
 .actions { display: flex; gap: 8px; }
-.actions button.secondary { background: var(--forest); }
+.actions button.secondary { background: var(--lake-light); }
 .actions button.secondary:hover { background: var(--field-dark); }
 #mapid { flex: 1; min-height: 0; background: var(--lake); }
 
@@ -101,15 +101,15 @@ button:hover { background: var(--field-dark); }
 }
 #loading::before {
   content: ""; width: 40px; height: 40px; border-radius: 50%;
-  border: 4px solid var(--forest); border-top-color: var(--glacier);
+  border: 4px solid var(--lake-light); border-top-color: var(--glacier);
   animation: spin 1s linear infinite;
 }
 #loading.failed::before { display: none; }
 @keyframes spin { to { transform: rotate(360deg); } }
 
-/* Thinner borders when zoomed out; the red and blue outlines keep their width.
+/* Thinner borders when zoomed out; the red and yellow outlines keep their width.
    The color is BORDER_COLOR in running.js */
-.zoomed-out path[stroke="#BFC2C5"] { stroke-width: 1; }
+.zoomed-out path[stroke="#FFFFFF"] { stroke-width: 1; }
 
 /* Names of the communes shown after a wrong guess.
    Two classes, to take precedence over the Leaflet CSS that is loaded later */
