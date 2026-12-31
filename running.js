@@ -51,10 +51,17 @@ function setUp() {
     // Create map and attach id to element with id "mapid"
     map = L.map('mapid').setView([46.6, 8.5], 8);
     map.on("zoomend", separateLabels);
+    map.on("zoomend", updateBorderWidth);
+    updateBorderWidth();
     showPoints();
 
     // add openstreetmap-tiles in the background
     addBackgroundMap()
+}
+
+// Up to zoom level 8, all of Switzerland is in view and the borders are dense
+function updateBorderWidth() {
+    map.getContainer().classList.toggle("zoomed-out", map.getZoom() <= 8);
 }
 
 function addBackgroundMap() {
@@ -181,8 +188,24 @@ function setMinimumTurnsRequired() {
 }
 
 function completeLoad() {
-    drawAll().then(chooseRandomPolygon).then(setMinimumTurnsRequired);
-    
+    drawAll()
+        .then(chooseRandomPolygon)
+        .then(setMinimumTurnsRequired)
+        .then(waitForTiles)
+        .then(hideLoadingScreen, showLoadingError);
+}
+
+// Wait for the map tiles in view, but not forever: the game is playable without them
+function waitForTiles() {
+    return new Promise(function (resolve) {
+        if (!backgroundMap.isLoading()) resolve();
+        backgroundMap.once("load", resolve);
+        setTimeout(resolve, 8000);
+    });
+}
+
+function hideLoadingScreen() {
+    document.getElementById("loading").remove();
 }
 
 function deleteAll() {
@@ -210,6 +233,8 @@ function highlight(layer, highlightColor) {
         label: addLabel(layer)
     });
     layer.setStyle({ color: highlightColor, fillColor: highlightColor, fillOpacity: 0.55 });
+    // Keep the borders of the neighbours from covering the outline
+    layer.bringToFront();
 }
 
 // Write the name in the middle of the commune, or of its largest part

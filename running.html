@@ -6,15 +6,29 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Gemeinden der Schweiz</title>
 
-  <!-- Include Leaflet CSS -->
-  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/leaflet@1.9.3/dist/leaflet.css"
-        crossorigin integrity="sha384-o/2yZuJZWGJ4s/adjxVW71R+EO/LyCwdQfP5UWSgX/w87iiTXuvDZaejd3TsN7mf">
   <style>
     /* Set full width and height for the map */
     html, body, #mapid { height: 90%; margin: 0; }
 
-    /* Names of the communes shown after a wrong guess */
-    .city-label {
+    /* Covers the game until the map is ready */
+    #loading {
+      position: fixed; inset: 0; z-index: 2000; background: white;
+      display: flex; flex-direction: column; align-items: center; justify-content: center;
+    }
+    #loading::before {
+      content: ""; width: 40px; height: 40px; border-radius: 50%;
+      border: 4px solid #ddd; border-top-color: #0057FF;
+      animation: spin 1s linear infinite;
+    }
+    #loading.failed::before { display: none; }
+    @keyframes spin { to { transform: rotate(360deg); } }
+
+    /* Thinner borders when zoomed out; the red and blue outlines keep their width */
+    .zoomed-out path[stroke="#e2e2e2ff"] { stroke-width: 1; }
+
+    /* Names of the communes shown after a wrong guess.
+       Two classes, to take precedence over the Leaflet CSS that is loaded later */
+    .leaflet-tooltip.city-label {
       background: none; border: none; box-shadow: none; padding: 0;
       color: white; font-size: 14px; font-weight: bold;
       text-shadow: 0 0 3px black, 0 0 3px black, 0 0 5px black;
@@ -23,6 +37,18 @@
 </head>
 
 <body>
+  <div id="loading" role="status"><p id="loadingText">Loading map…</p></div>
+  <script>
+    function showLoadingError() {
+      document.getElementById("loading").className = "failed";
+      document.getElementById("loadingText").textContent = "The map could not be loaded. Please reload the page.";
+    }
+  </script>
+
+  <!-- Include Leaflet CSS. Not in the head, where it would delay the loading screen -->
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/leaflet@1.9.3/dist/leaflet.css"
+        crossorigin integrity="sha384-o/2yZuJZWGJ4s/adjxVW71R+EO/LyCwdQfP5UWSgX/w87iiTXuvDZaejd3TsN7mf">
+
   <!-- Element where the map will be attached -->
   <p>Current Points: <a id="points"></a></p>
   <p>Current Number of Guesses: <a id="guesses"></a></p>
@@ -35,7 +61,7 @@
   <div id="mapid"></div>
 
   <!-- Include Leaflet and JQuery -->
-  <script src="https://cdn.jsdelivr.net/npm/leaflet@1.9.3/dist/leaflet.js"
+  <script src="https://cdn.jsdelivr.net/npm/leaflet@1.9.3/dist/leaflet.js" onerror="showLoadingError()"
         crossorigin integrity="sha384-okbbMvvx/qfQkmiQKfd5VifbKZ/W8p1qIsWvE1ROPUfHWsDcC8/BnHohF7vPg2T6">
   </script>
   <script src="jquery-3.7.1.min.js"></script> 
