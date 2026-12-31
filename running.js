@@ -55,12 +55,12 @@ function setUp() {
 
 function addBackgroundMap() {
     var url = 'https://wms.geo.admin.ch/?';
-    var baselayer = new L.tileLayer.wms(url, {      
+    backgroundMap = L.tileLayer.wms(url, {      
         layers: ['ch.swisstopo.swissimage-product'],
         opacity: [1],
         maxZoom: 22
     });
-    map.addLayer(baselayer);
+    map.addLayer(backgroundMap);
 }
 
 function removeBackgroundMap() {
