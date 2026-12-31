@@ -10,13 +10,15 @@ function fillFromStorage(id, storageKey, transformation) {
 }
 
 function fill() {
-    fillFromStorage("finalPoints", "points");
-    fillFromStorage("finalGuesses", "guesses");
+    fillFromStorage("finalTime", "time");
+    fillFromStorage("finalFound", "found", function (found) {
+        return found + " / " + localStorage.getItem("gemeindeguessr.total");
+    });
+    fillFromStorage("finalMistakes", "mistakes");
     fillFromStorage("areaName", "area", function (area) {
         let districtName = localStorage.getItem("gemeindeguessr.districtName");
         return area.toUpperCase() + (districtName ? " – " + districtName : "");
     });
-    fillFromStorage("bestGuesses", "minimumTurnsRequired");
 }
 
 function goBack() {

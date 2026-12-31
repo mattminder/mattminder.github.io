@@ -2,7 +2,7 @@
 const BORDER_COLOR = "#FFFFFF"; // also used in style.css
 const FOUND_COLOR = "#BFC2C5";
 const GUESS_COLOR = "#DA2C38";
-const ANSWER_COLOR = "#F8C537";
+const ANSWER_COLOR = "#F8C537"; // also in style.css
 
 var map;
 var polygonLayers;
@@ -10,32 +10,33 @@ var randomCity;
 var randomIndex;
 var backgroundMap;
 var backgroundMapIsShowing;
-var points;
+var startTime;
+var found = 0;
+var mistakes = 0;
+var total;
 var mapIsMoving = false;
 var highlightedLayers = [];
 var lastAnswer;
 
-// Functions interacting with localStorage
-function getPoints() {
-    return Number(localStorage.getItem("gemeindeguessr.points"));
+// Time since the start of the game, as m:ss or h:mm:ss
+function getTime() {
+    let seconds = Math.floor((Date.now() - startTime) / 1000);
+    let pad = function (n) { return String(n).padStart(2, "0") };
+    let hours = Math.floor(seconds / 3600);
+    let minutes = Math.floor(seconds / 60) % 60;
+
+    return (hours ? hours + ":" + pad(minutes) : minutes) + ":" + pad(seconds % 60);
 }
 
-function setPoints(points) {
-    localStorage.setItem("gemeindeguessr.points", points);
+function showTime() {
+    document.getElementById("time").textContent = getTime();
 }
 
-function increasePoints(delta) {
-    points = getPoints();
-    setPoints(points + delta);
-}
-
-function getNumberOfGuesses() {
-    return Number(localStorage.getItem("gemeindeguessr.guesses"));
-}
-
-function increaseNumberOfGuesses() {
-    currentGuesses = getNumberOfGuesses();
-    localStorage.setItem("gemeindeguessr.guesses", currentGuesses + 1);
+function startTimer() {
+    startTime = Date.now();
+    showTime();
+    // More often than every second, so that no second is skipped
+    setInterval(showTime, 250);
 }
 
 
@@ -57,11 +58,11 @@ function selectMunicipalities(topology) {
 function setUp() {
     // Create map and attach id to element with id "mapid"
     map = L.map('mapid').setView([46.6, 8.5], 8);
+    // The switch for the background map is on the right
+    map.attributionControl.setPosition("bottomleft");
     map.on("zoomend", separateLabels);
     map.on("zoomend", updateBorderWidth);
     updateBorderWidth();
-    showPoints();
-    showGuesses();
 
     // add openstreetmap-tiles in the background
     addBackgroundMap()
@@ -132,23 +133,17 @@ function announceCity() {
 function correctGuess() {
     showCorrectAnswer();
     polygonLayers.splice(randomIndex, 1);
-    increasePoints(3);
+    found++;
+    showFound();
 }
 
 function incorrectGuess(guessedLayer) {
     showIncorrectAnswer(guessedLayer);
-    increasePoints(-1);
+    mistakes++;
 }
 
-function showPoints() {
-    container = document.getElementById("points");
-    container.innerHTML = getPoints();
-}
-
-function showGuesses() {
-    container = document.getElementById("guesses");
-    container.innerHTML = getNumberOfGuesses();
-
+function showFound() {
+    document.getElementById("found").textContent = found + " / " + total;
 }
 
 function createClickHandler(feature, layer) {
@@ -158,15 +153,12 @@ function createClickHandler(feature, layer) {
         if (mapIsMoving) return;
         clearHighlights();
 
-        increaseNumberOfGuesses();
         wasCorrectGuess = feature.properties.name === randomCity.name
         if (wasCorrectGuess) {
             correctGuess(layer);
         } else {
             incorrectGuess(layer);
         }
-        showPoints();
-        showGuesses();
 
         if (polygonLayers.length === 0) {
             endGame();
@@ -195,6 +187,7 @@ function drawAll() {
 
     return $.getJSON("polygons/polygons_ch.json",
         function(topology) {
+            coverOutside(topology);
             let layer = L.geoJson( 
                 selectMunicipalities(topology), 
                 {
@@ -215,14 +208,38 @@ function drawAll() {
     )
 }
 
-function setMinimumTurnsRequired() {
-    localStorage.setItem("gemeindeguessr.minimumTurnsRequired", polygonLayers.length);
+// The tiles are white outside of Switzerland and Liechtenstein. Cover that part with
+// the background color: a large rectangle, with the outlines of the countries as holes
+function coverOutside(topology) {
+    let countries = topojson.merge(topology, topology.objects.municipalities.geometries);
+    // Only the outer rings: lakes and enclaves within the countries stay visible
+    let outlines = countries.coordinates.map(function (polygon) {
+        return L.GeoJSON.coordsToLatLngs(polygon[0]);
+    });
+    let rectangle = [[40, 0], [40, 17], [53, 17], [53, 0]];
+
+    // Above the tiles, but below the municipalities
+    map.createPane("outside").style.zIndex = 300;
+    L.polygon([rectangle, ...outlines], {
+        className: "outside",
+        stroke: false,
+        interactive: false,
+        // Exact outline: a simplified one would cut off small communes at the border
+        smoothFactor: 0,
+        // Drawn well beyond the visible part, so that no white shows up while panning
+        renderer: L.svg({ pane: "outside", padding: 1 })
+    }).addTo(map);
+}
+
+function setTotal() {
+    total = polygonLayers.length;
+    showFound();
 }
 
 function completeLoad() {
     drawAll()
         .then(chooseRandomPolygon)
-        .then(setMinimumTurnsRequired)
+        .then(setTotal)
         .then(waitForTiles)
         .then(hideLoadingScreen, showLoadingError);
 }
@@ -238,6 +255,7 @@ function waitForTiles() {
 
 function hideLoadingScreen() {
     document.getElementById("loading").remove();
+    startTimer();
     announceCity();
 }
 
@@ -357,7 +375,12 @@ function showCorrectAnswer() {
     });
 }
 
+// The mistakes are only shown on the end page
 function endGame() {
+    localStorage.setItem("gemeindeguessr.time", getTime());
+    localStorage.setItem("gemeindeguessr.found", found);
+    localStorage.setItem("gemeindeguessr.total", total);
+    localStorage.setItem("gemeindeguessr.mistakes", mistakes);
     window.location.href = "/end.html"
 }
 

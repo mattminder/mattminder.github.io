@@ -21,23 +21,22 @@
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/leaflet@1.9.3/dist/leaflet.css"
         crossorigin integrity="sha384-o/2yZuJZWGJ4s/adjxVW71R+EO/LyCwdQfP5UWSgX/w87iiTXuvDZaejd3TsN7mf">
 
-  <header class="bar">
+  <div class="map-area">
+    <!-- Element where the map will be attached -->
+    <div id="mapid"></div>
+    <label class="toggle">
+      <input type="checkbox" role="switch" checked autocomplete="off" onchange="toggleBackgroundMap()"> Map
+    </label>
+  </div>
+
+  <footer class="bar">
     <dl class="stats">
-      <div><dt>Points</dt><dd id="points"></dd></div>
-      <div><dt>Guesses</dt><dd id="guesses"></dd></div>
+      <div><dt>Time</dt><dd id="time">0:00</dd></div>
+      <div><dt>Found</dt><dd id="found"></dd></div>
     </dl>
-    <div class="actions">
-      <button class="secondary" onclick="toggleBackgroundMap()">Show/Hide Map</button>
-      <button onclick="endGame()">End Game</button>
-    </div>
-  </header>
-
-  <!-- Element where the map will be attached -->
-  <div id="mapid"></div>
-
-  <!-- The commune to find. Pops up over the map first, see announceCity -->
-  <footer class="question">
+    <!-- The commune to find. Pops up over the map first, see announceCity -->
     <p id="question" aria-live="polite"><span>Where is</span> <strong><a id="randomCity"></a>?</strong></p>
+    <button onclick="endGame()">End Game</button>
   </footer>
 
   <!-- Include Leaflet and JQuery -->
